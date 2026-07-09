@@ -41,11 +41,13 @@ export default function Navbar() {
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16 lg:h-20 gap-4">
+          {/* Added 'relative' to this container */}
+          <div className="relative flex justify-between items-center h-16 lg:h-20 gap-4">
             {/* BRAND LOGO IDENTITY */}
+            {/* Added 'z-10' to the Link to keep it clickable over the absolute text */}
             <Link
               href="/"
-              className="flex items-center gap-3 group shrink-0"
+              className="flex items-center gap-3 group shrink-0 z-10"
               aria-label="Industrial Labour Associates Home"
             >
               <div className="relative flex items-center justify-center h-10 lg:h-14 w-auto bg-white/50 p-1.5 rounded-lg backdrop-blur-md shadow-sm border border-white/60">
@@ -59,6 +61,7 @@ export default function Navbar() {
                 />
               </div>
 
+              {/* DESKTOP TEXT (Hidden on mobile) */}
               <div className="hidden lg:flex flex-col border-l-2 border-slate-200 pl-4">
                 <span className="text-xl font-black tracking-tight text-slate-900 leading-none group-hover:text-red-700 transition-colors duration-300">
                   ILA
@@ -68,6 +71,16 @@ export default function Navbar() {
                 </span>
               </div>
             </Link>
+
+            {/* NEW: MOBILE CENTERED TEXT (Hidden on large screens) */}
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 lg:hidden flex flex-col items-center pointer-events-none whitespace-nowrap">
+              <span className="text-xl font-black tracking-tight text-slate-900 leading-none">
+                ILA
+              </span>
+              <span className="text-[9px] font-bold text-red-700 mt-1 uppercase tracking-wider">
+                Workforce Solutions
+              </span>
+            </div>
 
             {/* DESKTOP NAVIGATION */}
             <div className="hidden md:flex items-center space-x-4 lg:space-x-8 text-sm lg:text-base font-bold text-slate-800 whitespace-nowrap">
@@ -99,7 +112,8 @@ export default function Navbar() {
             </div>
 
             {/* MOBILE MENU BUTTON */}
-            <div className="md:hidden flex items-center">
+            {/* Added z-10 here so the button stays clickable above the absolute text */}
+            <div className="md:hidden flex items-center z-10">
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                 className="p-2 rounded-md bg-white/50 border border-white/60 text-slate-900 hover:bg-white/80 transition-colors ml-1"
