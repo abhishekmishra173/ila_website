@@ -15,7 +15,7 @@ const cardVariants = {
     y: 0,
     transition: {
       duration: 0.5,
-      ease: "easeOut" as const, // <--- THIS is the magic fix!
+      ease: [0.4, 0, 0.2, 1] as const,
     },
   },
 };
