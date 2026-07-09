@@ -22,7 +22,7 @@ A premium, enterprise-grade B2B web platform developed for **Industrial Labour A
 - [SEO, Metadata & Business Growth](#seo-metadata--business-growth)
 - [Launch & B2B Growth Operations](#launch--b2b-growth-operations)
 - [Troubleshooting & Common Issues](#troubleshooting--common-issues)
-- [Deployment Checklist] (#deployment-checklist)
+- [Deployment Checklist](#deployment-checklist)
 
 ---
 
