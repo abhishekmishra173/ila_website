@@ -4,7 +4,8 @@ import { useState, useRef } from "react";
 import ReCAPTCHA from "react-google-recaptcha";
 
 export default function JobApplicationForm() {
-  const [file, setFile] = useState<File | null>(null);
+  // UPDATED: Changed from a single File to an array of Files to support multiple uploads
+  const [files, setFiles] = useState<File[]>([]);
   const [isDragging, setIsDragging] = useState(false);
 
   // SEPARATED ERROR STATES
@@ -12,12 +13,11 @@ export default function JobApplicationForm() {
   const [phoneError, setPhoneError] = useState<string | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // NEW: Added "captcha_error" to the status types
   const [submitStatus, setSubmitStatus] = useState<
     "idle" | "success" | "error" | "captcha_error"
   >("idle");
 
-  // NEW: The Security Token State and Ref
+  // The Security Token State and Ref
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const recaptchaRef = useRef<ReCAPTCHA>(null);
 
@@ -33,15 +33,17 @@ export default function JobApplicationForm() {
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      setFile(e.dataTransfer.files[0]);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      // UPDATED: Store all dropped files in the array
+      setFiles(Array.from(e.dataTransfer.files));
       setFileError(null);
     }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0]);
+    if (e.target.files && e.target.files.length > 0) {
+      // UPDATED: Store all selected files in the array
+      setFiles(Array.from(e.target.files));
       setFileError(null);
     }
   };
@@ -54,7 +56,7 @@ export default function JobApplicationForm() {
     setFileError(null);
     setSubmitStatus("idle");
 
-    // NEW: Stop the user if they didn't check the box
+    // Stop the user if they didn't check the box
     if (!captchaToken) {
       setSubmitStatus("captcha_error");
       return;
@@ -71,15 +73,19 @@ export default function JobApplicationForm() {
     }
 
     // 2. Validate File Second
-    if (!file) {
-      setFileError("A CV or Aadhar document is strictly required to apply.");
+    if (files.length === 0) {
+      setFileError("A CV or Aadhaar document is strictly required to apply.");
       return; // Stop submission
     }
 
     setIsSubmitting(true);
 
-    formData.append("file", file);
-    // NEW: Attach the captcha token alongside the file
+    // UPDATED: Append all selected files to the formData
+    files.forEach((file) => {
+      formData.append("file", file);
+    });
+
+    // Attach the captcha token alongside the file
     formData.append("captchaToken", captchaToken);
 
     try {
@@ -91,9 +97,11 @@ export default function JobApplicationForm() {
       if (response.ok) {
         setSubmitStatus("success");
         (e.target as HTMLFormElement).reset();
-        setFile(null);
 
-        // NEW: Reset the captcha checkbox after success
+        // UPDATED: Clear the files array
+        setFiles([]);
+
+        // Reset the captcha checkbox after success
         setCaptchaToken(null);
         recaptchaRef.current?.reset();
       } else {
@@ -132,7 +140,7 @@ export default function JobApplicationForm() {
             </p>
           </div>
         )}
-        {/* NEW: Captcha Error Banner */}
+        {/* Captcha Error Banner */}
         {submitStatus === "captcha_error" && (
           <div className="bg-amber-50 border border-amber-200 p-4 rounded-md text-center">
             <p className="text-amber-800 font-bold">
@@ -233,8 +241,21 @@ export default function JobApplicationForm() {
         {/* Drag and Drop CV Upload Zone */}
         <div>
           <label className="block text-sm font-bold text-slate-700 mb-2">
-            Upload CV or Aadhar *
+            Upload CV or Aadhaar *
           </label>
+
+          {/* NEW INSTRUCTION BOX */}
+          <div className="bg-blue-50 border-l-4 border-blue-500 p-4 mb-3 rounded-r-md">
+            <p className="text-sm text-slate-700">
+              <strong>Important Instructions:</strong>
+              <br />• <strong>If uploading Aadhaar Card:</strong> You must
+              upload <strong>BOTH</strong> the Front and Back photos. You can
+              select multiple images at once.
+              <br />• <strong>If uploading CV/Resume:</strong> A single PDF or
+              Word document is sufficient.
+            </p>
+          </div>
+
           <div
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
@@ -269,20 +290,22 @@ export default function JobApplicationForm() {
                     id="file-upload"
                     name="file-upload"
                     type="file"
+                    multiple // UPDATED: Allows selecting multiple files
                     className="sr-only"
                     onChange={handleFileChange}
-                    accept=".pdf,.doc,.docx,.jpg,.png"
+                    accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                   />
                 </label>
                 <p className="pl-1">or drag and drop</p>
               </div>
               <p className="text-xs text-gray-500">
-                {file ? (
+                {/* UPDATED: Dynamically list all attached file names */}
+                {files.length > 0 ? (
                   <span className="font-bold text-green-700 break-all">
-                    ✓ {file.name} attached
+                    ✓ {files.map((f) => f.name).join(", ")} attached
                   </span>
                 ) : (
-                  "PDF, DOCX, or Image up to 5MB"
+                  "PDF, DOCX, or Images up to 5MB (Select multiple for Aadhaar)"
                 )}
               </p>
             </div>
@@ -294,7 +317,7 @@ export default function JobApplicationForm() {
           )}
         </div>
 
-        {/* NEW: The reCAPTCHA Checkbox directly above the submit button */}
+        {/* The reCAPTCHA Checkbox directly above the submit button */}
         <div className="pt-2 flex justify-center sm:justify-start">
           <ReCAPTCHA
             ref={recaptchaRef}

@@ -1,8 +1,9 @@
 // src/app/api/submit-application/route.ts
 import connectToDatabase from "@/lib/mongodb";
 import JobApplication from "@/lib/models/JobApplication";
-import { v2 as cloudinary } from "cloudinary"; // CHANGED: Cloudinary Import
+import { v2 as cloudinary } from "cloudinary";
 import nodemailer from "nodemailer";
+import Tesseract from "tesseract.js";
 
 // 1. Configure Cloudinary with your .env keys
 cloudinary.config({
@@ -51,7 +52,7 @@ export async function POST(request: Request) {
     const preferredLocation = formData.get("preferredLocation") as string;
     const uploadedFile = formData.get("file") as File | null;
 
-    // NEW: Backend Age Validation
+    // Backend Age Validation
     const age = parseInt(ageString, 10);
     if (!age || age < 18 || age > 40) {
       return new Response(
@@ -77,7 +78,7 @@ export async function POST(request: Request) {
     }
 
     // ---------------------------------------------------------
-    // CHANGED: Upload to Cloudinary via Buffer Stream
+    // Upload to Cloudinary via Buffer Stream
     // ---------------------------------------------------------
     const arrayBuffer = await uploadedFile.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
@@ -86,9 +87,7 @@ export async function POST(request: Request) {
       const uploadStream = cloudinary.uploader.upload_stream(
         {
           folder: "ila_applications",
-
-          resource_type: "raw",
-
+          resource_type: "auto", // CHANGED to auto to handle both PDFs and Images safely
           public_id: `${Date.now()}-${uploadedFile.name}`,
         },
         (error, result) => {
@@ -102,6 +101,45 @@ export async function POST(request: Request) {
 
     const fileUrl = uploadResult.secure_url;
     console.log("🚨 FRESH CLOUDINARY URL 🚨:", fileUrl);
+    // ---------------------------------------------------------
+
+    // ---------------------------------------------------------
+    // OCR Extraction Logic (Using Tesseract.js)
+    // ---------------------------------------------------------
+    let extractedDOB = "Not Found";
+    let extractedAddress = "Not Found";
+    const extractedAadhaar = "[Aadhaar Redacted]"; // Enforced redaction placeholder
+
+    // Only attempt OCR if the uploaded file is an image
+    if (uploadedFile.type.startsWith("image/")) {
+      try {
+        console.log("Running OCR on uploaded image...");
+        // Use the buffer directly for faster processing instead of downloading the URL again
+        const {
+          data: { text },
+        } = await Tesseract.recognize(buffer, "eng");
+
+        // 1. Extract DOB using Regex (looks for DD/MM/YYYY format)
+        const dobMatch = text.match(/\d{2}\/\d{2}\/\d{4}/);
+        if (dobMatch) {
+          extractedDOB = dobMatch[0];
+        }
+
+        // 2. Extract Address (Grabs text following the word "Address" or "Address:")
+        const addressMatch = text.match(
+          /Address[\s:]*([A-Za-z0-9\s,.-]{20,80})/i,
+        );
+        if (addressMatch && addressMatch[1]) {
+          extractedAddress = addressMatch[1].trim();
+        }
+
+        console.log("OCR Extraction Successful.");
+      } catch (ocrError) {
+        console.error("OCR Extraction failed:", ocrError);
+      }
+    } else {
+      console.log("File is not an image. Skipping OCR.");
+    }
     // ---------------------------------------------------------
 
     // Save to MongoDB
@@ -125,8 +163,13 @@ export async function POST(request: Request) {
       experienceYears: 0,
       preferredLocation,
       status: "New",
-      resumeUrl: fileUrl, // CHANGED: Replaced blob.url with fileUrl
+      resumeUrl: fileUrl,
+      // NEW: Save the extracted OCR data to the database
+      extractedDOB,
+      extractedAddress,
+      extractedAadhaar,
     });
+
     await newApplication.save();
 
     // Email Notification Logic
@@ -139,26 +182,24 @@ export async function POST(request: Request) {
         },
       });
 
-      // 1. .trim() prevents formatting errors if there are spaces in your .env file
       const baseUrl = (
         process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"
       ).trim();
 
       const secureCvLink = `${baseUrl}/api/view-cv?url=${encodeURIComponent(fileUrl)}`;
 
-      // 2. Combine EMAIL_USER and SECONDARY_EMAIL, trim spaces, and remove duplicates
       const allEmails = [
         process.env.EMAIL_USER,
         ...(process.env.SECONDARY_EMAIL
           ? process.env.SECONDARY_EMAIL.split(",")
           : []),
       ]
-        .map((email) => email?.trim() || "") // Clean up any spaces around the emails
-        .filter((email, index, self) => email && self.indexOf(email) === index); // Keep only unique emails
+        .map((email) => email?.trim() || "")
+        .filter((email, index, self) => email && self.indexOf(email) === index);
 
       const mailOptions = {
         from: process.env.EMAIL_USER,
-        to: allEmails, // Nodemailer happily accepts an array of strings!
+        to: allEmails,
         subject: `🚨 New Job Application: ${fullName}`,
         html: `
       <div style="font-family: sans-serif; padding: 20px; color: #333;">
@@ -171,6 +212,8 @@ export async function POST(request: Request) {
           <tr><td style="padding: 8px 0; border-bottom: 1px solid #eee;"><strong>Phone:</strong></td><td style="padding: 8px 0; border-bottom: 1px solid #eee;">${phoneNumber}</td></tr>
           <tr><td style="padding: 8px 0; border-bottom: 1px solid #eee;"><strong>Skill Level:</strong></td><td style="padding: 8px 0; border-bottom: 1px solid #eee;">${formattedSkillLevel}</td></tr>
           <tr><td style="padding: 8px 0; border-bottom: 1px solid #eee;"><strong>Location:</strong></td><td style="padding: 8px 0; border-bottom: 1px solid #eee;">${preferredLocation}</td></tr>
+          <tr><td style="padding: 8px 0; border-bottom: 1px solid #eee;"><strong>Extracted DOB:</strong></td><td style="padding: 8px 0; border-bottom: 1px solid #eee;">${extractedDOB}</td></tr>
+          <tr><td style="padding: 8px 0; border-bottom: 1px solid #eee;"><strong>Extracted Address:</strong></td><td style="padding: 8px 0; border-bottom: 1px solid #eee;">${extractedAddress}</td></tr>
         </table>
 
         <br/>

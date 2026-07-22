@@ -1,9 +1,8 @@
 // src/app/ila-hq-portal/page.tsx
-import React from "react";
 import connectMongo from "@/lib/mongodb";
 import Quote from "@/lib/models/QuoteRequest";
 import Application from "@/lib/models/JobApplication";
-import DashboardClient from "./DashboardClient"; // We import the UI here!
+import DashboardClient from "./DashboardClient";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +13,7 @@ export default async function AdminDashboard() {
   const rawQuotes = await Quote.find({}).sort({ createdAt: -1 });
   const rawApps = await Application.find({}).sort({ createdAt: -1 });
 
-  // 2. Pass clean data to our Interactive Client Component
+  // 2. Return ONLY the DashboardClient. No extra divs, buttons, or padding!
   return (
     <DashboardClient
       initialQuotes={JSON.parse(JSON.stringify(rawQuotes))}

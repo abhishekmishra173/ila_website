@@ -2,6 +2,7 @@
 "use client";
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import ExportButton from "@/components/ExportButton";
 
 export default function DashboardClient({
   initialQuotes,
@@ -95,7 +96,8 @@ export default function DashboardClient({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* LEFT: B2B QUOTES */}
           <div className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden flex flex-col h-[700px]">
-            <div className="bg-slate-900 p-4 border-b border-slate-800 shrink-0">
+            {/* CHANGED: Added flex justify-between and items-center here */}
+            <div className="bg-slate-900 p-4 border-b border-slate-800 shrink-0 flex justify-between items-center">
               <h2 className="text-xl font-bold text-white flex items-center">
                 🏢 B2B Quotes
                 {/* Dynamically updating Badge */}
@@ -105,7 +107,10 @@ export default function DashboardClient({
                   </span>
                 )}
               </h2>
+              {/* NEW: Placed Export Button Inside the Header */}
+              <ExportButton type="quotes" label="Export Quotes" />
             </div>
+
             <div className="p-4 overflow-y-auto grow space-y-4 bg-slate-50">
               {quotes.length === 0 ? (
                 <p className="text-slate-500 text-center py-8 font-medium">
@@ -239,7 +244,8 @@ export default function DashboardClient({
 
           {/* RIGHT: JOB APPLICATIONS */}
           <div className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden flex flex-col h-[700px]">
-            <div className="bg-red-700 p-4 border-b border-red-800 shrink-0">
+            {/* CHANGED: Added flex justify-between and items-center here */}
+            <div className="bg-red-700 p-4 border-b border-red-800 shrink-0 flex justify-between items-center">
               <h2 className="text-xl font-bold text-white flex items-center">
                 👷‍♂️ Job Applications
                 {/* Dynamically updating Badge */}
@@ -249,7 +255,10 @@ export default function DashboardClient({
                   </span>
                 )}
               </h2>
+              {/* NEW: Placed Export Button Inside the Header */}
+              <ExportButton type="jobs" label="Export Jobs" />
             </div>
+
             <div className="p-4 overflow-y-auto grow space-y-4 bg-slate-50">
               {apps.length === 0 ? (
                 <p className="text-slate-500 text-center py-8 font-medium">
@@ -363,6 +372,30 @@ export default function DashboardClient({
                           </span>{" "}
                           {app.skillLevel || "N/A"}
                         </p>
+
+                        {/* NEW: OCR Extracted Data Display */}
+                        <div className="col-span-2 sm:col-span-3 mt-2 pt-3 border-t border-slate-200 space-y-2">
+                          <p>
+                            <span className="font-bold text-slate-900 block text-xs uppercase text-slate-500">
+                              Identity Verification
+                            </span>{" "}
+                            <span className="text-red-600 font-mono text-xs font-bold bg-red-50 px-1 py-0.5 rounded">
+                              {app.extractedAadhaar || "[Aadhaar Redacted]"}
+                            </span>
+                          </p>
+                          <p>
+                            <span className="font-bold text-slate-900 block text-xs uppercase text-slate-500">
+                              Extracted DOB
+                            </span>{" "}
+                            {app.extractedDOB || "Not Found"}
+                          </p>
+                          <p>
+                            <span className="font-bold text-slate-900 block text-xs uppercase text-slate-500">
+                              Extracted Address
+                            </span>{" "}
+                            {app.extractedAddress || "Not Found"}
+                          </p>
+                        </div>
                       </div>
 
                       {/* CV Button */}

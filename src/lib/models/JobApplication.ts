@@ -10,7 +10,11 @@ export interface IJobApplication extends Document {
   preferredLocation: string;
   status: "New" | "Reviewed";
   resumeUrl: string; // NEW: The link to the uploaded document
+  extractedDOB?: string;
+  extractedAddress?: string;
+  extractedAadhaar?: string;
   createdAt: Date;
+  updatedAt: Date;
 }
 
 const JobApplicationSchema: Schema = new Schema(
@@ -34,6 +38,18 @@ const JobApplicationSchema: Schema = new Schema(
       type: String,
       enum: ["New", "Reviewed"],
       default: "New",
+    },
+    extractedDOB: {
+      type: String,
+      default: "Not Found",
+    },
+    extractedAddress: {
+      type: String,
+      default: "Not Found",
+    },
+    extractedAadhaar: {
+      type: String,
+      default: "[Aadhaar Redacted]",
     },
     resumeUrl: { type: String, required: true }, // NEW: Tell MongoDB to expect a link
   },
