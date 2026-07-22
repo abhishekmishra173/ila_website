@@ -4,6 +4,7 @@ import { Inter } from "next/font/google";
 import Navbar from "@/components/Navbar";
 import "./globals.css";
 import Footer from "@/components/Footer";
+import Script from "next/script";
 
 // Configure the clean, professional Sans-Serif font
 const inter = Inter({
@@ -24,8 +25,9 @@ export const metadata: Metadata = {
     "skilled operators nashik",
     "housekeeping services sinnar",
     "statutory compliant workforce Maharashtra",
-    "skilled and unskilled labours in Gujrat"
+    "skilled and unskilled labours in Gujrat",
   ],
+  manifest: "/manifest.json",
   openGraph: {
     title: "ILA Solutions | Industrial Workforce Experts",
     description:
@@ -44,17 +46,26 @@ export default function RootLayout({
   return (
     <html lang="en" data-scroll-behavior="smooth">
       <body
-        // Changed inter.variable to inter.className so the font actually applies!
-        className={`${inter.className} antialiased bg-white text-slate-800 min-h-screen flex flex-col`}
+        className={`${inter.className} bg-slate-50 text-slate-900 min-h-screen flex flex-col`}
       >
-        {/* Persistent Top Navigation across B2B and B2C portals */}
         <Navbar />
-
-        {/* Dynamic page content injects here */}
-        <div className="flex-grow">{children}</div>
-
-        {/* Global Structural Footer */}
+        <main className="flex-grow pt-16 lg:pt-20">{children}</main>
         <Footer />
+
+        {/* NEW: Service Worker Registration Script */}
+        <Script id="register-sw" strategy="afterInteractive">
+          {`
+            if ('serviceWorker' in navigator) {
+              window.addEventListener('load', function() {
+                navigator.serviceWorker.register('/sw.js').then(function(registration) {
+                  console.log('ServiceWorker registration successful');
+                }, function(err) {
+                  console.log('ServiceWorker registration failed: ', err);
+                });
+              });
+            }
+          `}
+        </Script>
       </body>
     </html>
   );

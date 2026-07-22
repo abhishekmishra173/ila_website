@@ -1,41 +1,37 @@
 // src/app/api/update-status/route.ts
+import { NextResponse } from "next/server";
 import connectMongo from "@/lib/mongodb";
 import Quote from "@/lib/models/QuoteRequest";
 import Application from "@/lib/models/JobApplication";
 
 export async function PATCH(request: Request) {
   try {
+    await connectMongo();
+
     const { searchParams } = new URL(request.url);
     const type = searchParams.get("type");
     const id = searchParams.get("id");
+    const newStatus = searchParams.get("status") || "Reviewed";
 
     if (!id || !type) {
-      return new Response(JSON.stringify({ message: "Missing id or type" }), {
-        status: 400,
-      });
+      return NextResponse.json(
+        { error: "Missing ID or Type" },
+        { status: 400 },
+      );
     }
 
-    await connectMongo();
-
-    // Update the specific record to 'Reviewed'
+    // Update B2B Quotes
     if (type === "quote") {
-      await Quote.findByIdAndUpdate(id, { status: "Reviewed" });
-    } else if (type === "app") {
-      await Application.findByIdAndUpdate(id, { status: "Reviewed" });
-    } else {
-      return new Response(JSON.stringify({ message: "Invalid type" }), {
-        status: 400,
-      });
+      await Quote.findByIdAndUpdate(id, { status: newStatus });
+    }
+    // Update Job Applications
+    else if (type === "app") {
+      await Application.findByIdAndUpdate(id, { status: newStatus });
     }
 
-    return new Response(
-      JSON.stringify({ message: "Status updated successfully" }),
-      { status: 200 },
-    );
+    return NextResponse.json({ success: true, status: newStatus });
   } catch (error) {
-    console.error("Update error:", error);
-    return new Response(JSON.stringify({ message: "Server error" }), {
-      status: 500,
-    });
+    console.error("Status Update Error:", error);
+    return NextResponse.json({ error: "Server Error" }, { status: 500 });
   }
 }

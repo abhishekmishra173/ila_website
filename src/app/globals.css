@@ -1,1 +1,16 @@
 @import "tailwindcss";
+
+
+/* --- HIDE GOOGLE TRANSLATE BANNER --- */
+.goog-te-banner-frame.skiptranslate {
+  display: none !important;
+}
+body {
+  top: 0px !important;
+}
+.goog-logo-link {
+  display: none !important;
+}
+.goog-te-gadget {
+  color: transparent !important;
+}

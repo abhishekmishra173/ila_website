@@ -95,6 +95,7 @@ export default function JobApplicationForm() {
       });
 
       if (response.ok) {
+        localStorage.setItem("ila_has_applied", "true");
         setSubmitStatus("success");
         (e.target as HTMLFormElement).reset();
 

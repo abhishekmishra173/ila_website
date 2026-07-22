@@ -10,7 +10,8 @@ export interface IQuoteRequest extends Document {
   primaryService: string;
   location: string;
   message?: string;
-  status: "New" | "Reviewed";
+  status: string;
+ 
   createdAt: Date;
 }
 
@@ -26,7 +27,7 @@ const QuoteRequestSchema: Schema = new Schema(
     message: { type: String },
     status: {
       type: String,
-      enum: ["New", "Reviewed"],
+      enum: ["New", "Reviewed", "Quote Sent", "Contract Signed", "Deployed"],
       default: "New",
     },
   },
